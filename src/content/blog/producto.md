@@ -1,6 +1,5 @@
 ---
 title: "producto"
-description: "para saber a dónde ir, primero camina"
 pubDate: "12 Nov 2025"
 ---
 

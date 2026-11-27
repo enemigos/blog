@@ -1,6 +1,5 @@
 ---
 title: "guru"
-description: "perdón, no puedo ser tu mentor"
 pubDate: "10 Nov 2025"
 hidden: true
 ---

@@ -3,10 +3,9 @@ import { ViewTransitions } from "astro:transitions";
 
 interface Props {
   title: string;
-  description?: string;
 }
 
-const { title, description } = Astro.props;
+const { title } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 ---
@@ -18,13 +17,12 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <title>{currentPath === "/" ? "reno" : title}</title>
-    {description && <meta name="description" content={description} />}
     <ViewTransitions />
   </head>
   <body
-    class="min-h-screen bg-linear-to-br from-foreground-100 to-foreground-300 text-typography-100 antialiased text-lg text-pretty bg-foreground-100"
+    class="min-h-screen bg-linear-to-br from-foreground-100 to-foreground-300 antialiased text-pretty bg-foreground-100"
   >
-    <main class="max-w-lg p-6 space-y-8">
+    <main class="mx-auto max-w-lg p-6 space-y-8">
       <slot />
     </main>
   </body>

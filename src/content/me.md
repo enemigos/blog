@@ -1,6 +1,5 @@
 ---
 title: "reno"
-description: "blog personal"
 pubDate: "13 Dec 2025"
 ---
 

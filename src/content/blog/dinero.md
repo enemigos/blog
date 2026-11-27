@@ -1,25 +1,22 @@
 ---
-title: "dinero"
-description: "insignificante y sin sentido no son lo mismo"
-pubDate: "13 Dec 2025"
+title: "valparaiso"
+pubDate: "26 Nov 2026"
 ---
 
-empecé a programar para escapar de la pobreza. me quedé para crear cosas bacanes
+yo lo único que quería era dejar de ser pobre. me acuerdo cuando le pregunté a mi mamá por qué nosotros no teníamos tele como los demás, me abrazó y se puso a llorar
 
-pasando de ganar 100 USD en mi primer trabajo a 2,200 USD años más tarde, aprendi que el dinero solo sirve en la medida que tiene un propósito
+no quería que se siguiera sintiendo así
 
-si no estás manteniendo a alguien, no lo estás usando para formar a tus hijos, maximizar para algo que no tiene sentido para ti te va a volver miserable
+soy malo para las matemáticas, pero igual nomás me metí a estudiar ingeniería. la boté dos veces
 
-suena obvio?
+le metí ganas a otra cosa que sabía hacer mejor, encerrarme en mi pieza en el computador. aprendí a programar, me demoré 8 meses estudiando 10 horas al día
 
-el dinero no es insignificante. el dinero puede que para ti no tenga sentido ahora, pero puedes encontrarle uno
+después, cuando le conté a mi mamá que me había salido de la u y se puso a llorar, también le pude decir que estaba ganando 750 dólares programando páginas web
 
-escuché de muchas personas después de un par de años en tecnología "vuélvete devops, ahí está el dinero", pero, puedes crear algo que cambie el mundo solo siendo infraestructura?
+750 se volvieron 1.050, después 1.440, después 1.910 y en algún momento 7.000. en 4 años pasé de ganar 100 dólares moviendo sacos de comida de perro en el supermercado a 7.000 dólares como ingeniero de software, sin ir a la universidad y viviendo en chile rural
 
-la infra sirve para sostener algo importante, yo quiero crear eso
+en todo ese rato solo tenía en mente "sobrevivir", y después, mirando para atrás, me dije y ahora qué cresta hago? realmente nunca necesité tanta plata, solo estaba escapando de una wea que nunca conocí. mi mamá no permitió que viera lo pobre que era cuando chico, tanto miedo le tuve a una wea que nunca conocí
 
-te recomiendo intentar crear cosas bellas, la única forma que he encontrado de darle sentido a todo
+ahora con 25 me pregunto qué mierda hago? tenía una mente tan chica, ahora quiero hacer algo más grande que yo. si sigo corriendo en la trotadora de la plata, solo me voy a volver más miserable
 
-formar una familia o un emprendimiento, algo más grande que tú
-
-piensa en qué cosa te necesita más a ti. pensar en qué necesitas más tú no te va a llevar muy lejos
+hay una canción de osvaldo rodríguez que se llama [valparaíso](https://www.youtube.com/watch?v=IjgL-i21YQI), me siento así con nueva imperial, la ciudad donde crecí

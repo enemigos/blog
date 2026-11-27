@@ -1,15 +1,19 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
-@import "@fontsource-variable/newsreader/opsz.css";
-@import "@fontsource-variable/newsreader/opsz-italic.css";
 
 @font-face {
-  font-family: "Novela";
-  src:
-    url("/fonts/novela-regular.woff2") format("woff2"),
-    url("/fonts/novela-regular.woff") format("woff");
-  font-weight: normal;
+  font-family: "Mallos Serif";
+  src: url("/MallosSerif-Variable.woff2") format("woff2");
+  font-weight: 400 700;
   font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Mallos Serif";
+  src: url("/MallosSerif-Italic-Variable.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
   font-display: swap;
 }
 
@@ -17,9 +21,9 @@
   --color-foreground-100: #FAFAF7;
   --color-foreground-300: #E8F0EB;
   --color-primary: #1B7A61;
-  --color-typography-100: #0E1511;
+  --color-typography-100: #111;
   --color-typography-200: #5F665D;
-  --font-sans: "Newsreader Variable", "Times New Roman", Times, serif;
+  --font-sans: "Mallos Serif", Georgia, serif;
 }
 
 html, body {
@@ -28,9 +32,25 @@ html, body {
 
 body {
   background-attachment: fixed;
+  font-family: "Mallos Serif", Georgia, serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  color: #111;
+}
+
+:is(h1, h2, h3, h4, h5, h6) {
+  font-family: "Mallos Serif", Georgia, serif;
+  font-size: 55px;
+  font-weight: 450;
+  font-style: italic;
+  line-height: 64px;
+  color: #111;
 }
 
 .prose {
+  font-size: inherit;
+  line-height: inherit;
   --tw-prose-body: var(--color-typography-100);
   --tw-prose-headings: var(--color-typography-100);
   --tw-prose-links: var(--color-primary);
@@ -40,9 +60,6 @@ body {
 }
 
 .prose :is(h1, h2, h3, h4, h5, h6) {
-  font-size: inherit;
-  font-weight: 600;
-  line-height: inherit;
   margin-top: 0;
   margin-bottom: 0;
 }

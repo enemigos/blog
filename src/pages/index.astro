@@ -3,8 +3,7 @@ import { getCollection } from "astro:content";
 import "../styles/global.css";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const SITE_NAME = "reno (rené cáceres)";
-const SITE_BLURB = "colección de notas para mi familia y amigos.";
+const SITE_NAME = "reno";
 
 const LOOP_VIDEOS = [
   { src: "/video/mvi-6416.mp4", poster: "/video/mvi-6416-poster.jpg" },
@@ -13,7 +12,7 @@ const LOOP_VIDEOS = [
 ];
 
 const formatMonthYear = (date: Date): string =>
-  date.toLocaleDateString("es-ES", { month: "numeric" }) +
+  date.toLocaleDateString("es-ES", { month: "long" }) +
   ", " +
   date.getFullYear();
 
@@ -22,10 +21,10 @@ const posts = (await getCollection("blog"))
   .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
 ---
 
-<BaseLayout title={SITE_NAME} description={SITE_BLURB}>
+<BaseLayout title={SITE_NAME}>
   <header>
     <h1>{SITE_NAME}</h1>
-    <p class="text-typography-200">{SITE_BLURB}</p>
+    <p class="text-typography-200">autista y obsesivo, y algo perdido</p>
   </header>
 
   <div class="relative aspect-video overflow-hidden rounded bg-foreground-300">
@@ -48,8 +47,8 @@ const posts = (await getCollection("blog"))
   </div>
 
   <section>
-    <h2 class="text-typography-200">colecciones</h2>
-    <ul>
+    <h2 class="mb-4 text-typography-200">notas</h2>
+    <ul class="list-disc space-y-4 pl-5">
       {
         posts.map((post) => (
           <li>
