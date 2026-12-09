@@ -1,0 +1,433 @@
+---
+import "../styles/global.css";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const monumentUrl = "https://www.monumentos.gob.cl/monumentos/monumentos-historicos/puente-ferroviario-sobre-el-rio-chol-chol";
+const viewActions = [
+  { action: "zoom-out", label: "Alejar", path: "M5 10h10" },
+  { action: "zoom-in", label: "Acercar", path: "M5 10h10m-5-5v10" },
+  { action: "reset", label: "Restablecer vista", path: "M4 8a6 6 0 1 1 .3 5M4 4v4h4" },
+];
+---
+
+<BaseLayout title="Puente ferroviario sobre el río Chol Chol · reno" lang="es-CL" wide>
+  <div class="folio">
+    <nav class="masthead" aria-label="Navegación">
+      <a href="/" class="home">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35">
+          <path d="M16 10H4m5-5-5 5 5 5" />
+        </svg>
+        reno
+      </a>
+      <p class="eyebrow series">Cuaderno de lugares <span>01</span></p>
+    </nav>
+
+    <header class="intro">
+      <div>
+        <p class="eyebrow location">Nueva Imperial <span>·</span> La Araucanía</p>
+        <h1>Puente ferroviario <span>sobre el río Chol Chol</span></h1>
+      </div>
+      <p class="intro-note">
+        Durante casi un siglo, por aquí cruzó el tren del ramal Temuco–Carahue. Hoy el puente sigue en pie sobre el río.
+      </p>
+    </header>
+
+    <bridge-viewer class="exhibit">
+      <div class="stage">
+        <div data-viewport class="viewport" role="region" aria-label="Maqueta del puente ferroviario">
+          <img
+            class="static-preview"
+            src="/puente-chol-chol.webp"
+            alt="Maqueta con cerchas de acero, vías y pilares de piedra sobre el río Chol Chol."
+            width="1142"
+            height="456"
+          />
+        </div>
+        <p class="stage-tag eyebrow"><strong>Fig. 01</strong> <span>Maqueta del puente</span></p>
+        <p class="stage-scale eyebrow">Sin escala</p>
+      </div>
+
+      <div class="viewer-toolbar">
+        <p class="static-note">Vista fija de la maqueta</p>
+        <div class="viewer-interface">
+          <p id="bridge-controls" class="sr-only">
+            Usa las flechas para girar, más y menos para acercar y alejar, e Inicio para restablecer la vista.
+          </p>
+          <p class="viewer-hint">
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3">
+              <path d="M3.5 11a6.5 4 0 1 1 13 0m0 0-2.5-2.5m2.5 2.5 2.2-2.2M3.5 11 1.3 8.8M3.5 11 6 8.5m4 3v3.5" />
+            </svg>
+            <span class="mouse-hint">Arrastra para girar <span>·</span> Rueda para acercar</span>
+            <span class="touch-hint">Arrastra para girar <span>·</span> Pellizca para acercar</span>
+          </p>
+          <div class="view-actions" role="group" aria-label="Controles de la maqueta">
+            <button type="button" data-action="spin" aria-label="Giro automático" aria-pressed="false" title="Giro automático">
+              <svg class="play-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35">
+                <path d="m7 5 8 5-8 5Z" />
+              </svg>
+              <svg class="pause-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35">
+                <path d="M8 5.5v9m4-9v9" />
+              </svg>
+              <span>Giro</span>
+            </button>
+            <div class="zoom-actions">
+              {
+                viewActions.map(({ action, label, path }) => (
+                  <button type="button" data-action={action} aria-label={label} title={label}>
+                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35">
+                      <path d={path} />
+                    </svg>
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </bridge-viewer>
+
+    <footer class="exhibit-footer">
+      <p>Inaugurado en <time datetime="1909">1909</time> <span>·</span> Monumento Histórico de Chile</p>
+      <a href={monumentUrl}>
+        Ficha patrimonial <span aria-hidden="true">↗</span>
+      </a>
+    </footer>
+  </div>
+</BaseLayout>
+
+<script>
+  import { mountBridgeViewer } from "../components/railway-bridge-viewer";
+
+  customElements.define("bridge-viewer", class extends HTMLElement {
+    private dispose?: () => void;
+
+    connectedCallback() {
+      this.dispose = mountBridgeViewer(this);
+    }
+
+    disconnectedCallback() {
+      this.dispose?.();
+    }
+  });
+</script>
+
+<style>
+  .folio {
+    --ink: #25362d;
+    --muted: #485c50;
+    --cedar: #8d482f;
+    --rule: #cbd5c9;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    padding-top: clamp(0.25rem, 1vw, 1rem);
+    color: var(--ink);
+  }
+
+  .eyebrow {
+    font: 500 0.72rem / 1.35 var(--mono);
+    letter-spacing: 0.105em;
+    text-transform: uppercase;
+  }
+
+  .masthead, .exhibit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .masthead {
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 1.45rem;
+    font-style: italic;
+  }
+
+  .home svg, .viewer-hint svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .series {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--muted);
+  }
+
+  .series span {
+    color: var(--cedar);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 0.15rem 0.27rem 0.14rem 0.34rem;
+  }
+
+  .intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 2.5rem;
+    margin-block: clamp(1.7rem, 3vw, 2.7rem) clamp(1.3rem, 2.4vw, 2rem);
+  }
+
+  .location {
+    margin-bottom: 0.68rem;
+    color: var(--cedar);
+  }
+
+  .location span, .exhibit-footer p span {
+    padding-inline: 0.28em;
+  }
+
+  .intro h1 {
+    font-size: clamp(1.85rem, 8.35vw, 4.5rem);
+    line-height: 0.99;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+
+  .intro h1 span {
+    display: block;
+    color: #466858;
+  }
+
+  .intro-note {
+    max-width: 28ch;
+    border-left: 1px solid #9dae9e;
+    padding-left: 1rem;
+    margin-bottom: 0.18rem;
+    color: var(--muted);
+    font-size: 1.1rem;
+    line-height: 1.38;
+  }
+
+  .exhibit {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 0.5rem;
+  }
+
+  .stage {
+    position: relative;
+    height: clamp(14rem, 40vw, 28.5rem);
+    background:
+      radial-gradient(circle, #556e5a27 0.65px, transparent 0.85px) center / 18px 18px,
+      radial-gradient(ellipse at 51% 43%, #f2f4e9 10%, #e6ecdf 85%);
+  }
+
+  .viewport, .viewport :global(canvas), .static-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .static-preview {
+    object-fit: contain;
+  }
+
+  .exhibit[data-ready] .static-preview,
+  .exhibit[data-ready] .static-note,
+  .exhibit:not([data-ready]) .viewer-interface,
+  .touch-hint,
+  button:not([aria-pressed="true"]) .pause-icon,
+  button[aria-pressed="true"] .play-icon {
+    display: none;
+  }
+
+  .exhibit[data-ready] .viewport {
+    cursor: grab;
+  }
+
+  .exhibit[data-ready] .viewport:active {
+    cursor: grabbing;
+  }
+
+  .viewport:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .stage-tag, .stage-scale {
+    position: absolute;
+    pointer-events: none;
+    color: var(--muted);
+  }
+
+  .stage-tag {
+    top: 1.2rem;
+    left: 1.25rem;
+    display: flex;
+    gap: 0.65rem;
+  }
+
+  .stage-tag strong {
+    font-weight: 650;
+    color: var(--cedar);
+  }
+
+  .stage-tag span {
+    border-left: 1px solid #a9baaa;
+    padding-left: 0.65rem;
+  }
+
+  .stage-scale {
+    right: 1.25rem;
+    bottom: 1.05rem;
+  }
+
+  .viewer-toolbar {
+    border-top: 1px solid var(--rule);
+    padding: 0.55rem 0.8rem 0.55rem 1.25rem;
+    background: #f8f9f3;
+    color: var(--muted);
+  }
+
+  .viewer-interface, .viewer-hint, .view-actions, .zoom-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  .viewer-interface {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.2rem;
+    min-height: 2.5rem;
+  }
+
+  .static-note {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+
+  .viewer-hint {
+    gap: 0.45rem;
+    font-size: 0.94rem;
+  }
+
+  .viewer-hint span span {
+    padding-inline: 0.25em;
+  }
+
+  .view-actions {
+    gap: 0.5rem;
+  }
+
+  .view-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.22rem;
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    color: var(--ink);
+    background: #fffdf6;
+    cursor: pointer;
+  }
+
+  .view-actions button:hover, .view-actions button[aria-pressed="true"] {
+    border-color: #a5b6a5;
+    background: #e9eee2;
+  }
+
+  .view-actions button[data-action="spin"] {
+    padding-inline: 0.55rem 0.7rem;
+  }
+
+  .view-actions button svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .zoom-actions button + button {
+    margin-left: -1px;
+  }
+
+  .zoom-actions button:not(:first-child) {
+    border-radius: 0;
+  }
+
+  .zoom-actions button:first-child {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .zoom-actions button:last-child {
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+  }
+
+  .view-actions button:focus-visible {
+    z-index: 1;
+  }
+
+  :is(a, button, .viewport):focus-visible {
+    outline: 2px solid #34634e;
+  }
+
+  .exhibit-footer {
+    flex-wrap: wrap;
+    align-items: baseline;
+    color: var(--muted);
+    margin-top: 0.9rem;
+    gap: 0.15rem 1rem;
+    font-size: 0.93rem;
+  }
+
+  .exhibit-footer a {
+    color: #315d49;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .exhibit-footer a span {
+    margin-left: 0.15em;
+  }
+
+  .exhibit-footer a:hover, .home:hover {
+    color: var(--cedar);
+  }
+
+  @media (pointer: coarse) {
+    .mouse-hint { display: none; }
+    .touch-hint { display: inline; }
+    .view-actions button { min-width: 2.75rem; min-height: 2.75rem; }
+  }
+
+  @media (max-width: 39rem) {
+    .intro h1 {
+      letter-spacing: -0.04em;
+    }
+
+    .intro-note {
+      max-width: 36ch;
+      font-size: 1rem;
+    }
+
+    .viewer-toolbar {
+      padding-inline: 0.7rem;
+    }
+
+    .stage-tag {
+      top: 0.75rem;
+      left: 0.75rem;
+    }
+
+    .stage-scale {
+      right: 0.75rem;
+      bottom: 0.65rem;
+    }
+  }
+</style>

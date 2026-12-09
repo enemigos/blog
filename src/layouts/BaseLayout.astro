@@ -3,15 +3,17 @@ import { ViewTransitions } from "astro:transitions";
 
 interface Props {
   title: string;
+  lang?: string;
+  wide?: boolean;
 }
 
-const { title } = Astro.props;
+const { title, lang = "en", wide = false } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
@@ -22,7 +24,7 @@ const currentPath = Astro.url.pathname;
   <body
     class="min-h-screen bg-linear-to-br from-foreground-100 to-foreground-300 antialiased text-pretty bg-foreground-100"
   >
-    <main class="mx-auto max-w-lg p-6 space-y-8">
+    <main class:list={["mx-auto p-6", wide ? "max-w-[76rem] sm:px-9" : "max-w-lg space-y-8"]}>
       <slot />
     </main>
   </body>
