@@ -5,6 +5,7 @@ import {
   Mesh,
   PerspectiveCamera,
   Scene,
+  Texture,
   WebGLRenderer,
   type BufferGeometry,
   type Material,
@@ -128,7 +129,10 @@ export function mountBridgeViewer(viewer: HTMLElement) {
       else materials.add(node.material);
     });
     geometries.forEach((geometry) => geometry.dispose());
-    materials.forEach((material) => material.dispose());
+    materials.forEach((material) => {
+      if ("map" in material && material.map instanceof Texture) material.map.dispose();
+      material.dispose();
+    });
     renderer.dispose();
     canvas.remove();
     viewport.removeAttribute("tabindex");
