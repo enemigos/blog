@@ -27,8 +27,7 @@ type BridgeView = keyof typeof cameraViews;
 
 export function mountBridgeViewer(viewer: HTMLElement) {
   const viewport = viewer.querySelector<HTMLElement>("[data-viewport]");
-  const spin = viewer.querySelector<HTMLButtonElement>('[data-action="spin"]');
-  if (!viewport || !spin) return;
+  if (!viewport) return;
 
   let renderer: WebGLRenderer;
   try {
@@ -37,7 +36,6 @@ export function mountBridgeViewer(viewer: HTMLElement) {
     return;
   }
 
-  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scene = new Scene();
   const camera = new PerspectiveCamera(38, 1, 0.25, 1150);
   camera.position.set(...cameraViews.detail.position);
@@ -54,7 +52,7 @@ export function mountBridgeViewer(viewer: HTMLElement) {
 
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(...cameraViews.detail.target);
-  controls.autoRotateSpeed = 0.75;
+  controls.zoomToCursor = true;
   controls.minPolarAngle = Math.PI * 0.035;
   controls.maxPolarAngle = Math.PI * 0.68;
   controls.minDistance = 8;
@@ -75,99 +73,48 @@ export function mountBridgeViewer(viewer: HTMLElement) {
     render();
   };
 
-  let visible = false;
-  let previousTime: number | undefined;
-  const tick = (time: number) => {
-    controls.update(previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, 0.08));
-    previousTime = time;
-  };
-
-  const syncAnimation = () => {
-    previousTime = undefined;
-    renderer.setAnimationLoop(visible && controls.autoRotate ? tick : null);
-  };
-
-  const setSpinning = (value: boolean) => {
-    if (controls.autoRotate === value) return;
-    controls.autoRotate = value;
-    spin.setAttribute("aria-pressed", String(value));
-    syncAnimation();
-  };
-
-  const stopSpinning = () => setSpinning(false);
-  const respectMotion = () => {
-    if (motion.matches) stopSpinning();
-  };
-
-  const viewButtons = viewer.querySelectorAll<HTMLButtonElement>("[data-view]");
-  const setView = (view: BridgeView) => {
-    const { position, target } = cameraViews[view];
+  let currentView: BridgeView = "detail";
+  const toggleView = () => {
+    currentView = currentView === "detail" ? "overview" : "detail";
+    const { position, target } = cameraViews[currentView];
     camera.position.set(position[0], position[1], position[2]);
     controls.target.set(target[0], target[1], target[2]);
     controls.update();
     controls.saveState();
-    viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
   };
 
-  const cameraActions = {
-    "zoom-in": () => controls.dollyIn(0.8),
-    "zoom-out": () => controls.dollyOut(0.8),
-    reset: () => controls.reset(),
-  };
-
+  const zoomIn = () => controls.dollyIn(0.8);
+  const zoomOut = () => controls.dollyOut(0.8);
   const rotateStep = Math.PI / 18;
   const keyActions = new Map([
-    ["ArrowLeft", () => controls.rotateLeft(rotateStep)],
-    ["ArrowRight", () => controls.rotateLeft(-rotateStep)],
-    ["ArrowUp", () => controls.rotateUp(rotateStep)],
-    ["ArrowDown", () => controls.rotateUp(-rotateStep)],
-    ["+", cameraActions["zoom-in"]],
-    ["=", cameraActions["zoom-in"]],
-    ["-", cameraActions["zoom-out"]],
-    ["Home", cameraActions.reset],
+    ["arrowleft", () => controls.rotateLeft(rotateStep)],
+    ["arrowright", () => controls.rotateLeft(-rotateStep)],
+    ["arrowup", () => controls.rotateUp(rotateStep)],
+    ["arrowdown", () => controls.rotateUp(-rotateStep)],
+    ["+", zoomIn],
+    ["=", zoomIn],
+    ["-", zoomOut],
+    ["f", toggleView],
+    ["home", () => controls.reset()],
   ]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const action = keyActions.get(event.key);
+    const action = keyActions.get(event.key.toLowerCase());
     if (!action) return;
     event.preventDefault();
-    stopSpinning();
     action();
   };
 
-  const onToolbarClick = (event: MouseEvent) => {
-    if (!(event.target instanceof Element)) return;
-    const button = event.target.closest("button");
-    const action = button?.dataset.action;
-    const view = button?.dataset.view;
-    if (view === "detail" || view === "overview") {
-      stopSpinning();
-      setView(view);
-    }
-    if (action === "spin") setSpinning(!controls.autoRotate);
-    if (action === "zoom-in" || action === "zoom-out" || action === "reset") {
-      stopSpinning();
-      cameraActions[action]();
-    }
-  };
-
   const resizeObserver = new ResizeObserver(resize);
-  const intersectionObserver = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    syncAnimation();
-  });
 
   let disposed = false;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    renderer.setAnimationLoop(null);
     resizeObserver.disconnect();
-    intersectionObserver.disconnect();
-    motion.removeEventListener("change", respectMotion);
     viewport.removeEventListener("keydown", onKeyDown);
-    viewer.removeEventListener("click", onToolbarClick);
+    canvas.removeEventListener("dblclick", toggleView);
     canvas.removeEventListener("webglcontextlost", dispose);
     controls.dispose();
 
@@ -195,14 +142,9 @@ export function mountBridgeViewer(viewer: HTMLElement) {
   viewport.tabIndex = 0;
   viewport.setAttribute("aria-describedby", "bridge-controls");
   viewport.addEventListener("keydown", onKeyDown);
-  viewer.addEventListener("click", onToolbarClick);
+  canvas.addEventListener("dblclick", toggleView);
   canvas.addEventListener("webglcontextlost", dispose);
-  controls.addEventListener("start", stopSpinning);
-  motion.addEventListener("change", respectMotion);
   resizeObserver.observe(viewport);
-  intersectionObserver.observe(viewport);
-  spin.setAttribute("aria-pressed", "false");
-  setView("detail");
 
   return dispose;
 }
