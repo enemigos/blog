@@ -3,17 +3,27 @@ import {
   HemisphereLight,
   InstancedMesh,
   Mesh,
-  OrthographicCamera,
-  PCFShadowMap,
-  PlaneGeometry,
+  PerspectiveCamera,
   Scene,
-  ShadowMaterial,
   WebGLRenderer,
   type BufferGeometry,
   type Material,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { createRailwayBridge } from "./railway-bridge-scene";
+import { bridgeLength, createRailwayBridge, curvedSpanLength } from "./railway-bridge-scene";
+
+const cameraViews = {
+  detail: {
+    position: [-17, 15, 45],
+    target: [(2 * curvedSpanLength) / 3, -5.6, 0],
+  },
+  overview: {
+    position: [bridgeLength / 2, 24, 276],
+    target: [bridgeLength / 2, -1.8, 0],
+  },
+} as const;
+
+type BridgeView = keyof typeof cameraViews;
 
 export function mountBridgeViewer(viewer: HTMLElement) {
   const viewport = viewer.querySelector<HTMLElement>("[data-viewport]");
@@ -29,45 +39,26 @@ export function mountBridgeViewer(viewer: HTMLElement) {
 
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scene = new Scene();
-  const camera = new OrthographicCamera(-20, 20, 9, -9, 0.1, 130);
-  camera.position.set(14, 15, 28);
+  const camera = new PerspectiveCamera(38, 1, 0.25, 1150);
+  camera.position.set(...cameraViews.detail.position);
 
-  const keyLight = new DirectionalLight("#fff2da", 2.35);
-  keyLight.position.set(-11, 20, 12);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
-  keyLight.shadow.camera.left = -22;
-  keyLight.shadow.camera.right = 22;
-  keyLight.shadow.camera.top = 17;
-  keyLight.shadow.camera.bottom = -17;
-  keyLight.shadow.camera.far = 60;
-  keyLight.shadow.camera.updateProjectionMatrix();
-  keyLight.shadow.normalBias = 0.035;
-  keyLight.shadow.radius = 4;
-
-  const floor = new Mesh(new PlaneGeometry(90, 90), new ShadowMaterial({ opacity: 0.09 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.88;
-  floor.receiveShadow = true;
-  scene.add(new HemisphereLight("#fffaf1", "#c2d7cd", 1.95), keyLight, floor, createRailwayBridge());
+  const daylight = new DirectionalLight("#fff5e7", 2.6);
+  daylight.position.set(-24, 32, 18);
+  const rimLight = new DirectionalLight("#dde9f0", 0.9);
+  rimLight.position.set(18, 12, -24);
+  scene.add(new HemisphereLight("#f9f5e9", "#8c9295", 1.7), daylight, rimLight, createRailwayBridge());
 
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
 
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 1.48, 0);
-  controls.enablePan = false;
-  controls.enableDamping = false;
+  controls.target.set(...cameraViews.detail.target);
   controls.autoRotateSpeed = 0.75;
-  controls.minPolarAngle = Math.PI * 0.12;
-  controls.maxPolarAngle = Math.PI * 0.53;
-  controls.minZoom = 0.7;
-  controls.maxZoom = 3.5;
+  controls.minPolarAngle = Math.PI * 0.035;
+  controls.maxPolarAngle = Math.PI * 0.68;
+  controls.minDistance = 8;
+  controls.maxDistance = 600;
   controls.update();
   controls.saveState();
 
@@ -77,12 +68,8 @@ export function mountBridgeViewer(viewer: HTMLElement) {
   const resize = () => {
     const { clientWidth, clientHeight } = viewport;
     if (!clientWidth || !clientHeight) return;
-    const aspect = clientWidth / clientHeight;
-    const width = Math.max(35.7, aspect * 16.05);
-    camera.left = -width / 2;
-    camera.right = width / 2;
-    camera.top = width / aspect / 2;
-    camera.bottom = -width / aspect / 2;
+    camera.aspect = clientWidth / clientHeight;
+    camera.fov = (360 / Math.PI) * Math.atan(Math.max(0.31, 0.87 / camera.aspect));
     camera.updateProjectionMatrix();
     renderer.setSize(clientWidth, clientHeight, false);
     render();
@@ -110,6 +97,16 @@ export function mountBridgeViewer(viewer: HTMLElement) {
   const stopSpinning = () => setSpinning(false);
   const respectMotion = () => {
     if (motion.matches) stopSpinning();
+  };
+
+  const viewButtons = viewer.querySelectorAll<HTMLButtonElement>("[data-view]");
+  const setView = (view: BridgeView) => {
+    const { position, target } = cameraViews[view];
+    camera.position.set(position[0], position[1], position[2]);
+    controls.target.set(target[0], target[1], target[2]);
+    controls.update();
+    controls.saveState();
+    viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
   };
 
   const cameraActions = {
@@ -141,7 +138,13 @@ export function mountBridgeViewer(viewer: HTMLElement) {
 
   const onToolbarClick = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
-    const action = event.target.closest("button")?.dataset.action;
+    const button = event.target.closest("button");
+    const action = button?.dataset.action;
+    const view = button?.dataset.view;
+    if (view === "detail" || view === "overview") {
+      stopSpinning();
+      setView(view);
+    }
     if (action === "spin") setSpinning(!controls.autoRotate);
     if (action === "zoom-in" || action === "zoom-out" || action === "reset") {
       stopSpinning();
@@ -179,7 +182,6 @@ export function mountBridgeViewer(viewer: HTMLElement) {
     });
     geometries.forEach((geometry) => geometry.dispose());
     materials.forEach((material) => material.dispose());
-    keyLight.shadow.dispose();
     renderer.dispose();
     canvas.remove();
     viewport.removeAttribute("tabindex");
@@ -199,7 +201,8 @@ export function mountBridgeViewer(viewer: HTMLElement) {
   motion.addEventListener("change", respectMotion);
   resizeObserver.observe(viewport);
   intersectionObserver.observe(viewport);
-  setSpinning(!motion.matches);
+  spin.setAttribute("aria-pressed", "false");
+  setView("detail");
 
   return dispose;
 }

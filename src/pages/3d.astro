@@ -3,6 +3,7 @@ import "../styles/global.css";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const monumentUrl = "https://www.monumentos.gob.cl/monumentos/monumentos-historicos/puente-ferroviario-sobre-el-rio-chol-chol";
+const planUrl = "https://www.monumentos.gob.cl/sites/default/files/planos/2025-06/01089_MH_09111_POd_D2832_2008.pdf";
 const viewActions = [
   { action: "zoom-out", label: "Alejar", path: "M5 10h10" },
   { action: "zoom-in", label: "Acercar", path: "M5 10h10m-5-5v10" },
@@ -28,7 +29,7 @@ const viewActions = [
         <h1>Puente ferroviario <span>sobre el río Chol Chol</span></h1>
       </div>
       <p class="intro-note">
-        Durante casi un siglo, por aquí cruzó el tren del ramal Temuco–Carahue. Hoy el puente sigue en pie sobre el río.
+        Dos tramos de cercha curva y diez rectos sostenían la vía del ramal Temuco–Carahue sobre el río.
       </p>
     </header>
 
@@ -38,12 +39,12 @@ const viewActions = [
           <img
             class="static-preview"
             src="/puente-chol-chol.webp"
-            alt="Maqueta con cerchas de acero, vías y pilares de piedra sobre el río Chol Chol."
+            alt="Modelo del puente con dos cerchas curvas, una vía sobre pilares de piedra y una sucesión de tramos rectos."
             width="1142"
             height="456"
           />
         </div>
-        <p class="stage-tag eyebrow"><strong>Fig. 01</strong> <span>Maqueta del puente</span></p>
+        <p class="stage-tag eyebrow"><strong>Fig. 01</strong> <span>Estructura ferroviaria</span></p>
         <p class="stage-scale eyebrow">Sin escala</p>
       </div>
 
@@ -61,6 +62,10 @@ const viewActions = [
             <span class="touch-hint">Arrastra para girar <span>·</span> Pellizca para acercar</span>
           </p>
           <div class="view-actions" role="group" aria-label="Controles de la maqueta">
+            <div class="view-presets" role="group" aria-label="Vistas del puente">
+              <button type="button" data-view="detail" aria-pressed="true">Cerchas curvas</button>
+              <button type="button" data-view="overview" aria-pressed="false">Puente completo</button>
+            </div>
             <button type="button" data-action="spin" aria-label="Giro automático" aria-pressed="false" title="Giro automático">
               <svg class="play-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35">
                 <path d="m7 5 8 5-8 5Z" />
@@ -88,9 +93,10 @@ const viewActions = [
 
     <footer class="exhibit-footer">
       <p>Inaugurado en <time datetime="1909">1909</time> <span>·</span> Monumento Histórico de Chile</p>
-      <a href={monumentUrl}>
-        Ficha patrimonial <span aria-hidden="true">↗</span>
-      </a>
+      <div class="source-links">
+        <a href={planUrl}>Plano oficial <span aria-hidden="true">↗</span></a>
+        <a href={monumentUrl}>Ficha patrimonial <span aria-hidden="true">↗</span></a>
+      </div>
     </footer>
   </div>
 </BaseLayout>
@@ -217,9 +223,7 @@ const viewActions = [
   .stage {
     position: relative;
     height: clamp(14rem, 40vw, 28.5rem);
-    background:
-      radial-gradient(circle, #556e5a27 0.65px, transparent 0.85px) center / 18px 18px,
-      radial-gradient(ellipse at 51% 43%, #f2f4e9 10%, #e6ecdf 85%);
+    background: radial-gradient(ellipse at 48% 42%, #fbf9ef 12%, #e9eee4 94%);
   }
 
   .viewport, .viewport :global(canvas), .static-preview {
@@ -290,7 +294,7 @@ const viewActions = [
     color: var(--muted);
   }
 
-  .viewer-interface, .viewer-hint, .view-actions, .zoom-actions {
+  .viewer-interface, .viewer-hint, .view-actions, .zoom-actions, .view-presets {
     display: flex;
     align-items: center;
   }
@@ -319,6 +323,7 @@ const viewActions = [
 
   .view-actions {
     gap: 0.5rem;
+    flex-wrap: wrap;
   }
 
   .view-actions button {
@@ -342,6 +347,15 @@ const viewActions = [
 
   .view-actions button[data-action="spin"] {
     padding-inline: 0.55rem 0.7rem;
+  }
+
+  .view-presets {
+    gap: 0.25rem;
+  }
+
+  .view-presets button {
+    padding-inline: 0.55rem;
+    font-size: 0.93rem;
   }
 
   .view-actions button svg {
@@ -390,6 +404,12 @@ const viewActions = [
     color: #315d49;
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+
+  .source-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
   }
 
   .exhibit-footer a span {
