@@ -4,10 +4,10 @@ import { ViewTransitions } from "astro:transitions";
 interface Props {
   title: string;
   lang?: string;
-  wide?: boolean;
+  fullBleed?: boolean;
 }
 
-const { title, lang = "en", wide = false } = Astro.props;
+const { title, lang = "en", fullBleed = false } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 ---
@@ -24,7 +24,7 @@ const currentPath = Astro.url.pathname;
   <body
     class="min-h-screen bg-linear-to-br from-foreground-100 to-foreground-300 antialiased text-pretty bg-foreground-100"
   >
-    <main class:list={["mx-auto p-6", wide ? "max-w-[76rem] sm:px-9" : "max-w-lg space-y-8"]}>
+    <main class={fullBleed ? undefined : "mx-auto max-w-lg space-y-8 p-6"}>
       <slot />
     </main>
   </body>
