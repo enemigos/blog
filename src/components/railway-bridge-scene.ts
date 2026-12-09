@@ -77,51 +77,134 @@ const plates = {
 
 type Plate = keyof typeof plates;
 
+const signLetters = {
+  A: [7, "M0 10 3.5 0 7 10M1.4 6.3h4.2"],
+  B: [6.4, "M0 10V0h3.5Q6 0 6 2.5T3.5 5H0m3.9 0q2.5 0 2.5 2.5T3.9 10H0"],
+  C: [6, "M6 0H2Q0 0 0 2v6q0 2 2 2h4"],
+  E: [5.7, "M5.7 0H0v10h5.7M0 4.9h4.8"],
+  H: [6.4, "M0 0v10M6.4 0v10M0 5h6.4"],
+  I: [0, "M0 0v10"],
+  L: [5.2, "M0 0v10h5.2"],
+  M: [8, "M0 10V0l4 6 4-6v10"],
+  N: [6.6, "M0 10V0l6.6 10V0"],
+  O: [7, "M2 0h3q2 0 2 2v6q0 2-2 2H2q-2 0-2-2V2q0-2 2-2Z"],
+  P: [6, "M0 10V0h3.8Q6 0 6 2.5T3.8 5H0"],
+  R: [6.4, "M0 10V0h3.9Q6 0 6 2.5T3.9 5H0m3.2 0 3.2 5"],
+  S: [6.6, "M6.4 0H2Q0 0 0 2.5T2 5h2.6q2 0 2 2.5t-2 2.5H0.2"],
+  T: [6.7, "M0 0h6.7M3.35 0v10"],
+  U: [6.5, "M0 0v7.5Q0 10 2.5 10H4q2.5 0 2.5-2.5V0"],
+  V: [7, "M0 0l3.5 10L7 0"],
+  " ": [3.7, ""],
+} as const;
+
 function makeEntranceSign() {
-  const width = 1.17;
-  const height = 0.48;
-  const thickness = 0.027;
-  const outline: PlanPoint[] = [
-    [-0.50, 0.32], [-0.43, 0.50], [0.43, 0.50], [0.50, 0.32],
-    [0.50, -0.32], [0.43, -0.50], [-0.43, -0.50], [-0.50, -0.32],
-  ];
-  const profile = new Shape(outline.map(([x, y]) => new Vector2(x * width, y * height)));
+  const width = 1.38;
+  const height = 0.54;
+  const thickness = 0.036;
+  const faceWidth = 256;
+  const faceHeight = 100;
+  const profile = new Shape();
+  profile.moveTo(19, faceHeight);
+  profile.lineTo(faceWidth - 19, faceHeight);
+  profile.quadraticCurveTo(faceWidth - 15, faceHeight - 15, faceWidth, faceHeight - 19);
+  profile.lineTo(faceWidth, 19);
+  profile.quadraticCurveTo(faceWidth - 15, 15, faceWidth - 19, 0);
+  profile.lineTo(19, 0);
+  profile.quadraticCurveTo(15, 15, 0, 19);
+  profile.lineTo(0, faceHeight - 19);
+  profile.quadraticCurveTo(15, faceHeight - 15, 19, faceHeight);
+  profile.closePath();
+
+  const fitPlaque = (geometry: BufferGeometry) => geometry
+    .translate(-faceWidth / 2, -faceHeight / 2, 0)
+    .scale(width / faceWidth, height / faceHeight, 1);
+
   const sign = new Group();
-  sign.position.set(outerPortalInset - 0.30, springHeight - 0.37, trussOffset + 0.21);
+  sign.position.set(outerPortalInset - 0.29, springHeight - 0.37, trussOffset + 0.34);
   sign.rotation.y = -Math.PI / 2;
   sign.add(new Mesh(
-    new ExtrudeGeometry(profile, { depth: thickness, bevelEnabled: false }),
-    new MeshStandardMaterial({ color: "#1c1c1a", roughness: 0.8 }),
+    fitPlaque(new ExtrudeGeometry(profile, { depth: thickness, bevelEnabled: false })),
+    new MeshStandardMaterial({ color: "#292720", roughness: 0.94 }),
   ));
 
   const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 320;
+  const pixelScale = 4;
+  canvas.width = faceWidth * pixelScale;
+  canvas.height = faceHeight * pixelScale;
   const paint = canvas.getContext("2d");
   if (!paint) return sign;
 
-  paint.fillStyle = "#171716";
-  paint.fillRect(0, 0, canvas.width, canvas.height);
-  paint.strokeStyle = "#f4f2e9";
-  paint.lineWidth = 5;
+  paint.scale(pixelScale, pixelScale);
+  const enamel = paint.createLinearGradient(15, 0, faceWidth - 20, faceHeight);
+  enamel.addColorStop(0, "#363327");
+  enamel.addColorStop(0.52, "#292e2a");
+  enamel.addColorStop(1, "#302d24");
+  paint.fillStyle = enamel;
+  paint.fillRect(0, 0, faceWidth, faceHeight);
+
+  paint.strokeStyle = "#e8c77c";
+  paint.lineWidth = 2.8;
+  paint.lineJoin = "round";
   paint.beginPath();
-  outline.forEach(([x, y], i) => {
-    const px = (0.5 + x * 0.95) * canvas.width;
-    const py = (0.5 - y * 0.90) * canvas.height;
+  profile.getPoints(16).forEach(({ x, y }, i) => {
+    const inset = 2.3;
+    const px = inset + x * (1 - 2 * inset / faceWidth);
+    const py = inset + (faceHeight - y) * (1 - 2 * inset / faceHeight);
     if (i === 0) paint.moveTo(px, py);
     else paint.lineTo(px, py);
   });
   paint.closePath();
   paint.stroke();
 
-  paint.fillStyle = "#fffdf7";
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.font = "bold 106px Arial, sans-serif";
-  paint.fillText("AVISO", canvas.width / 2, 86);
-  paint.font = "bold 55px Arial, sans-serif";
-  paint.fillText("SE PROHIBE ESTRICTAMENTE", canvas.width / 2, 176, canvas.width - 78);
-  paint.fillText("PASAR POR EL PUENTE", canvas.width / 2, 246, canvas.width - 78);
+  const paintLine = (line: string, top: number, lineWidth: number, capHeight: number, spacing: number) => {
+    const letters = [...line].map((letter) => signLetters[letter as keyof typeof signLetters]);
+    const advance = letters.reduce((sum, [letterWidth]) => sum + letterWidth + spacing, -spacing);
+    paint.save();
+    paint.translate((faceWidth - lineWidth) / 2, top);
+    paint.scale(lineWidth / advance, capHeight / 10);
+    paint.strokeStyle = "#e4c47a";
+    paint.lineWidth = 1.55;
+    paint.lineCap = "round";
+    for (const [letterWidth, strokes] of letters) {
+      if (strokes) paint.stroke(new Path2D(strokes));
+      paint.translate(letterWidth + spacing, 0);
+    }
+    paint.restore();
+  };
+
+  paintLine("AVISO", 10, 98, 20, 3);
+  paintLine("SE PROHIBE ESTRICTAMENTE", 43, 236, 15, 1.8);
+  paintLine("PASAR POR EL PUENTE", 73, 204, 16, 2.3);
+
+  for (const center of [48, faceWidth - 48]) {
+    paint.beginPath();
+    for (let point = 0; point < 10; point++) {
+      const angle = point * Math.PI / 5 - Math.PI / 2;
+      const radius = point % 2 === 0 ? 8.7 : 3.8;
+      const x = center + Math.cos(angle) * radius;
+      const y = 21 + Math.sin(angle) * radius;
+      if (point === 0) paint.moveTo(x, y);
+      else paint.lineTo(x, y);
+    }
+    paint.closePath();
+    paint.lineWidth = 2.5;
+    paint.stroke();
+  }
+
+  for (const [x, y, radius] of [[23, 16, 2.7], [19, 82, 2.3], [107, 36, 2.6], [104, 93, 2.1]]) {
+    const blemish = paint.createRadialGradient(x, y, 0, x, y, radius);
+    blemish.addColorStop(0, "#e2bf73");
+    blemish.addColorStop(1, "#a17c3400");
+    paint.fillStyle = blemish;
+    paint.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  for (let i = 1; i <= 1350; i++) {
+    const x = (i * 91.771) % faceWidth;
+    const y = (i * i * 0.913 + i * 67.37) % faceHeight;
+    paint.fillStyle = i % 5 === 0 ? "#b4955d33" : "#1c1a1666";
+    paint.fillRect(x, y, 0.28 + (i % 9) * 0.11, 0.35 + (i % 5) * 0.12);
+  }
 
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
@@ -129,9 +212,9 @@ function makeEntranceSign() {
   const face = new ShapeGeometry(profile);
   const { position, uv } = face.attributes;
   for (let i = 0; i < position.count; i++) {
-    uv.setXY(i, position.getX(i) / width + 0.5, position.getY(i) / height + 0.5);
+    uv.setXY(i, position.getX(i) / faceWidth, position.getY(i) / faceHeight);
   }
-  const lettering = new Mesh(face, new MeshBasicMaterial({ map }));
+  const lettering = new Mesh(fitPlaque(face), new MeshBasicMaterial({ map }));
   lettering.position.z = thickness + 0.001;
   sign.add(lettering);
   return sign;
