@@ -55,10 +55,27 @@ const finishes = {
 
 type Finish = keyof typeof finishes;
 
-const spliceOutline: PlanPoint[] = [
-  [-0.56, -0.43], [0.56, -0.43], [0.51, -0.15], [0.30, 0.16],
-  [0.23, 0.46], [-0.23, 0.46], [-0.30, 0.16], [-0.51, -0.15],
-];
+const plates = {
+  knee: [
+    [-0.32, -0.43], [0.97, -0.43], [0.96, -0.16], [0.73, 0.36],
+    [0.34, 0.46], [0.27, 0.74], [-0.22, 0.74], [-0.34, 0.21],
+  ],
+  crown: [
+    [-0.30, 0.17], [0.66, 0.17], [0.58, -0.10], [0.29, -0.36],
+    [0.10, -0.43], [-0.22, -0.43], [-0.28, -0.22],
+  ],
+  rosette: [
+    [-0.18, -0.23], [0.18, -0.23], [0.29, -0.13], [0.29, 0.10],
+    [0.16, 0.23], [-0.16, 0.23], [-0.29, 0.10], [-0.29, -0.13],
+  ],
+  portal: [
+    [-0.28, -0.46], [0.74, -0.46], [0.65, -0.19], [0.44, 0.16],
+    [0.30, 0.52], [0.30, 1.95], [0.83, 2.30], [0.83, 2.65],
+    [0.32, 2.93], [-0.28, 2.93],
+  ],
+} satisfies Record<string, PlanPoint[]>;
+
+type Plate = keyof typeof plates;
 
 function makeEntranceSign() {
   const width = 1.17;
@@ -197,7 +214,7 @@ export function createRailwayBridge() {
   ]));
   const blocks = new Map<Finish, Object3D[]>();
   const rivets: Object3D[] = [];
-  const splicePlates: Object3D[] = [];
+  const plateInstances = new Map<Plate, Object3D[]>();
 
   const addBlock = (finish: Finish, transform: Object3D) => {
     transform.updateMatrix();
@@ -247,6 +264,9 @@ export function createRailwayBridge() {
     rivets.push(transform);
   };
 
+  const sideRivet = (x: number, y: number, face: number, size = 1) =>
+    rivet([x, y, face], sideAxis, Math.sign(face), size);
+
   const rivetRows = (
     from: PlanPoint, to: PlanPoint, face: number, rows: number[], spacing: number, size = 1,
   ) => {
@@ -254,47 +274,71 @@ export function createRailwayBridge() {
     const dy = to[1] - from[1];
     const length = Math.hypot(dx, dy);
     const count = Math.ceil(length / spacing);
-    for (const offset of rows) {
+    for (const [row, offset] of rows.entries()) {
+      const phase = rows.length === 1 ? 0.5 : row % 2 === 0 ? 0.25 : 0.75;
       for (let i = 0; i < count; i++) {
-        const t = (i + 0.5) / count;
-        rivet(
-          [from[0] + t * dx - offset * dy / length, from[1] + t * dy + offset * dx / length, face],
-          sideAxis, Math.sign(face), size,
-        );
+        const t = (i + phase) / count;
+        sideRivet(from[0] + t * dx - offset * dy / length, from[1] + t * dy + offset * dx / length, face, size);
       }
     }
   };
 
-  const connectionPlate = (x: number, y: number, z: number, inward: number, upper: boolean) => {
+  const sidePlate = (profile: Plate, x: number, y: number, z: number, offset: number, direction = 1) => {
     const side = Math.sign(z);
+    const face = z + side * offset;
     const plate = new Object3D();
-    const endPost = inward !== 0;
-    const center = x + inward * 0.205;
-    const width = endPost ? 0.85 : 1;
-    const face = z + side * (endPost ? 0.336 : 0.269);
-    plate.position.set(center, y, face);
-    plate.rotation.set(0, side > 0 ? 0 : Math.PI, upper ? Math.PI : 0);
-    plate.scale.x = width;
+    plate.position.set(x, y, face - side * plateDepth / 2);
+    plate.rotation.y = direction > 0 ? 0 : Math.PI;
     plate.updateMatrix();
-    splicePlates.push(plate);
+    const instances = plateInstances.get(profile) ?? [];
+    instances.push(plate);
+    plateInstances.set(profile, instances);
+    return face;
+  };
 
-    const rows = [7, 7, 5, 5, 3, 3];
-    for (const [row, count] of rows.entries()) {
-      const height = -0.34 + row * 0.13;
-      const stagger = row % 2 === 0 ? -0.025 : 0.025;
+  const rivetRosette = (x: number, z: number, offset: number) => {
+    const y = -0.245;
+    const face = sidePlate("rosette", x, y, z, offset);
+    for (const [row, count] of [3, 4, 5, 4, 3].entries()) {
       for (let i = 0; i < count; i++) {
-        const offset = (i - (count - 1) / 2) * 0.135 + stagger;
-        rivet([center + offset * width, y + height * (upper ? -1 : 1), face + side * plateDepth], sideAxis, side);
+        sideRivet(x + (i - (count - 1) / 2) * 0.108, y + (row - 2) * 0.082, face);
       }
     }
   };
 
-  const diagonal = (from: PlanPoint, to: PlanPoint, z: number) => {
+  const rivetKnee = (x: number, z: number, towardBrace: number) => {
+    const face = sidePlate("knee", x, 0, z, 0.308, towardBrace);
+    rivetRows([x - towardBrace * 0.04, -0.23], [x - towardBrace * 0.04, 0.66], face, [-0.11, 0.055], 0.117);
+    rivetRows([x + towardBrace * 0.22, -0.27], [x + towardBrace * 0.65, 0.23], face, [-0.072, 0.072], 0.121);
+    rivetRosette(x - towardBrace * 0.47, z, 0.35);
+    rivetRosette(x + towardBrace * 0.84, z, 0.35);
+  };
+
+  const rivetCrown = (x: number, y: number, z: number, towardBrace: number) => {
+    const center = y - 0.29;
+    const face = sidePlate("crown", x, center, z, 0.289, towardBrace);
+    rivetRows([x, center - 0.35], [x, center - 0.15], face, [-0.10, 0.04], 0.11, 0.8);
+    rivetRows([x + towardBrace * 0.18, center - 0.25], [x + towardBrace * 0.49, center + 0.03], face, [-0.045, 0.045], 0.13, 0.8);
+  };
+
+  const rivetPortal = (x: number, z: number, inward: number) => {
+    const face = sidePlate("portal", x, 0, z, 0.365, inward);
+    for (let row = 0; row < 18; row++) {
+      for (const across of [-0.195, -0.065, 0.065, 0.195]) {
+        sideRivet(x + inward * across, 0.34 + row * 0.137 + across * 0.62, face, 0.94);
+      }
+    }
+    rivetRows([x + inward * 0.04, -0.37], [x + inward * 0.35, 0.14], face, [-0.095, 0.055, 0.185], 0.119);
+    rivetRows([x + inward * 0.38, 2.16], [x + inward * 0.69, 2.52], face, [-0.06, 0.075], 0.114);
+    rivetRosette(x + inward * 0.64, z, 0.405);
+  };
+
+  const diagonal = (from: PlanPoint, to: PlanPoint, z: number, atPortal: boolean) => {
     iBeam([...from, z], [...to, z], 0.26, 0.28);
     const side = Math.sign(z);
     const face = z + side * 0.154;
-    beam("gusset", [...from, face], [...to, face], 0.29, 0.034);
-    rivetRows(from, to, face + side * 0.017, [-0.082, 0.082], 0.23, 0.86);
+    beam("gusset", [...from, face], [...to, face], atPortal ? 0.31 : 0.26, 0.034);
+    rivetRows(from, to, face + side * 0.017, [-0.09, 0.09], atPortal ? 0.183 : 0.201, atPortal ? 0.94 : 0.68);
   };
 
   const lace = (panels: number, point: (progress: number, side: number) => Point, thickness: number) => {
@@ -331,7 +375,6 @@ export function createRailwayBridge() {
         }
       }
     }
-    rivetRows([x, laceBottom], [x, laceTop], z + Math.sign(z) * 0.335, [-0.145, 0, 0.145], 0.16, 0.9);
   };
 
   const deckEnd = (x: number, inward: number) => {
@@ -396,21 +439,26 @@ export function createRailwayBridge() {
       iBeam([start, -0.24, z], [end, -0.24, z], 0.64, 0.53);
       const side = Math.sign(z);
       box("web", [(start + end) / 2, -0.235, z + side * 0.243], [end - start, 0.55, 0.054]);
-      rivetRows([start, -0.47], [end, -0.47], z + side * 0.270, [0], 0.17, 0.86);
+      rivetRows([start, -0.49], [end, -0.49], z + side * 0.270, [0], 0.112, 0.66);
 
       nodes.forEach(({ x, y }, i) => {
         const inward = i === 0 ? 1 : i === spanPanels ? -1 : 0;
         latticePost(x, -0.02, y - 0.12, z, inward !== 0);
-        connectionPlate(x, -0.015, z, inward, false);
-        connectionPlate(x, y - 0.57, z, inward, true);
+        const midpoint = (spanPanels + 1) / 2;
+        if (inward) {
+          rivetPortal(x, z, inward);
+        } else {
+          rivetKnee(x, z, i <= midpoint ? -1 : 1);
+          rivetCrown(x, y, z, i < midpoint ? 1 : -1);
+        }
 
         if (i === 0) return;
         const previous = nodes[i - 1];
-        const left = i <= (spanPanels + 1) / 2;
+        const left = i <= midpoint;
         const high = left ? { ...previous, y: previous.y - 0.18 } : { x, y: y - 0.18 };
         const low = left ? { x, y: 0.04 } : { x: previous.x, y: 0.04 };
-        diagonal([high.x, high.y], [low.x, low.y], z);
-        if (i === (spanPanels + 1) / 2) {
+        diagonal([high.x, high.y], [low.x, low.y], z, i === 1 || i === spanPanels);
+        if (i === midpoint) {
           iBeam([previous.x, 0.04, z + 0.055], [x, y - 0.18, z + 0.055], 0.26, 0.28);
         }
       });
@@ -477,9 +525,13 @@ export function createRailwayBridge() {
 
   const unitBox = new BoxGeometry(1, 1, 1);
   for (const [finish, transforms] of blocks) batch(unitBox, finish, transforms);
-  const spliceProfile = new Shape(spliceOutline.map(([x, y]) => new Vector2(x, y)));
-  batch(new ExtrudeGeometry(spliceProfile, { depth: plateDepth, bevelEnabled: false }), "gusset", splicePlates);
-  batch(new SphereGeometry(0.056, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), "rivet", rivets);
+  for (const [profile, transforms] of plateInstances) {
+    const outline = new Shape(plates[profile].map(([x, y]) => new Vector2(x, y)));
+    const geometry = new ExtrudeGeometry(outline, { depth: plateDepth, bevelEnabled: false });
+    geometry.translate(0, 0, -plateDepth / 2);
+    batch(geometry, "gusset", transforms);
+  }
+  batch(new SphereGeometry(0.044, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), "rivet", rivets);
 
   return model;
 }
