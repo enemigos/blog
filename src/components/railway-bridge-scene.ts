@@ -17,17 +17,16 @@ import {
 type Point = [number, number, number];
 type PlanPoint = [number, number];
 
-export const curvedSpanLength = 61.5;
-const straightSpanLength = 29.7;
-const spans = [
-  { length: curvedSpanLength, panels: 13, rise: 4.5 },
-  { length: curvedSpanLength, panels: 13, rise: 4.5 },
-  ...Array.from({ length: 10 }, () => ({ length: straightSpanLength, panels: 9, rise: 0 })),
-];
-
-export const bridgeLength = spans.reduce((length, span) => length + span.length, 0);
+const spanLength = 61.5;
+const spanPanels = 13;
+const archRise = 4.5;
+const jointInset = 0.33;
+const outerPortalInset = 1.2;
+export const bridgeLength = spanLength * 2;
 
 const trussOffset = 2.47;
+const trussSides = [-trussOffset, trussOffset];
+const roofRails = [-trussOffset, -trussOffset / 3, trussOffset / 3, trussOffset];
 const trackGauge = 1.676;
 const springHeight = 3.1;
 const boxAxis = new Vector3(1, 0, 0);
@@ -165,33 +164,67 @@ export function createRailwayBridge() {
     }
   };
 
-  const connectionPlate = (x: number, y: number, z: number, wide: boolean) => {
-    const width = wide ? 0.82 : 0.49;
-    const outer = Math.sign(z);
-    const face = z + outer * (wide ? 0.239 : 0.158);
-    box("gusset", [x, y, face], [width, 0.44, 0.055]);
-    for (const dx of [-width * 0.31, 0, width * 0.31]) {
-      for (const dy of [-0.136, 0.136]) {
-        const rivet = new Object3D();
-        rivet.position.set(x + dx, y + dy, face + outer * 0.033);
-        rivet.updateMatrix();
-        rivets.push(rivet);
-      }
+  const rivet = (at: Point) => {
+    const transform = new Object3D();
+    transform.position.set(...at);
+    transform.updateMatrix();
+    rivets.push(transform);
+  };
+
+  const connectionPlate = (x: number, z: number) => {
+    const side = Math.sign(z);
+    const face = z + side * 0.239;
+    box("gusset", [x, 0.06, face], [0.82, 0.44, 0.055]);
+    for (const dx of [-0.25, 0, 0.25]) {
+      for (const y of [-0.076, 0.196]) rivet([x + dx, y, face + side * 0.033]);
+    }
+  };
+
+  const lace = (panels: number, point: (progress: number, side: number) => Point, thickness: number) => {
+    for (let i = 0; i < panels; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      beam("brace", point(i / panels, side), point((i + 1) / panels, -side), thickness);
     }
   };
 
   const latticePost = (x: number, bottom: number, top: number, z: number, endPost: boolean) => {
-    const width = endPost ? 0.205 : 0.132;
-    const depth = endPost ? 0.43 : 0.28;
+    const width = endPost ? 0.27 : 0.132;
+    const depth = endPost ? 0.52 : 0.28;
     for (const edge of [-width, width]) {
-      beam("web", [x, bottom, z + edge], [x, top, z + edge], depth, 0.10);
+      box("flange", [x, (bottom + top) / 2, z + edge], [depth, top - bottom, endPost ? 0.13 : 0.10]);
     }
-    const panels = Math.ceil((top - bottom) / 0.55);
-    for (let panel = 0; panel < panels; panel++) {
-      const y = bottom + (panel * (top - bottom)) / panels;
-      const nextY = bottom + ((panel + 1) * (top - bottom)) / panels;
-      const edge = panel % 2 === 0 ? width : -width;
-      beam("brace", [x, y, z + edge], [x, nextY, z - edge], 0.075);
+    const laceBottom = endPost ? bottom + 0.24 : bottom;
+    const laceTop = endPost ? top - 0.38 : top;
+    const panels = Math.ceil((laceTop - laceBottom) / 0.49);
+    for (const face of endPost ? [-1, 1] : [0]) {
+      const faceX = x + face * (depth / 2 - 0.045);
+      lace(
+        panels,
+        (progress, side) => [faceX, laceBottom + progress * (laceTop - laceBottom), z + side * width],
+        endPost ? 0.10 : 0.075,
+      );
+    }
+
+    if (!endPost) return;
+    for (const [y, height] of [[bottom + 0.12, 0.24], [top - 0.19, 0.38]]) {
+      box("gusset", [x, y, z], [depth + 0.06, height, width * 2 + 0.15]);
+      for (const face of [-1, 1]) {
+        for (const dz of [-0.22, 0.22]) rivet([x + face * (depth / 2 + 0.04), y, z + dz]);
+      }
+    }
+  };
+
+  const deckEnd = (x: number, inward: number) => {
+    const inset = x + inward * 0.08;
+    const next = x + inward * 1.65;
+    iBeam([inset, -0.285, -trussOffset], [inset, -0.285, trussOffset], 0.54, 0.31);
+    for (const z of trussSides) {
+      iBeam([inset, -0.10, z], [next, -0.10, z], 0.89, 0.64);
+      box("gusset", [inset, -0.10, z], [0.09, 0.89, 0.70]);
+      for (const dz of [-0.21, 0.21]) {
+        for (const y of [-0.4, -0.10, 0.20]) rivet([inset - inward * 0.05, y, z + dz]);
+        for (const offset of [0.32, 0.62, 0.92, 1.22, 1.52]) rivet([x + inward * offset, 0.35, z + dz]);
+      }
     }
   };
 
@@ -200,79 +233,97 @@ export function createRailwayBridge() {
     const shaft = pier.clone();
     shaft.position.set(x, -0.87, 0);
     model.add(shaft);
-    for (const z of [-trussOffset, trussOffset]) {
+    for (const z of trussSides) {
       box("girder", [x, -0.72, z], [1.39, 0.3, 0.83]);
     }
   };
 
-  let joint = 0;
-  support(joint);
-  for (const { length, panels, rise } of spans) {
-    const start = joint + 0.24;
-    const end = joint + length - 0.24;
-    const curved = rise > 0;
-    const topAt = (fraction: number) => springHeight + rise * 4 * fraction * (1 - fraction);
-    const nodes = Array.from({ length: panels + 1 }, (_, i) => ({
-      x: start + ((end - start) * i) / panels,
-      y: topAt(i / panels),
+  [0, spanLength, bridgeLength].forEach(support);
+  deckEnd(0, 1);
+  deckEnd(bridgeLength, -1);
+
+  for (const spanStart of [0, spanLength]) {
+    const start = spanStart + (spanStart === 0 ? outerPortalInset : jointInset);
+    const end = spanStart + spanLength - (spanStart === 0 ? jointInset : outerPortalInset);
+    const topAt = (fraction: number) => springHeight + archRise * 4 * fraction * (1 - fraction);
+    const nodes = Array.from({ length: spanPanels + 1 }, (_, i) => ({
+      x: start + ((end - start) * i) / spanPanels,
+      y: topAt(i / spanPanels),
     }));
 
     const profile = new Shape();
-    const curveSteps = curved ? 48 : 1;
+    const curveSteps = 48;
     profile.moveTo(start, topAt(0));
     for (let i = 1; i <= curveSteps; i++) {
       profile.lineTo(start + ((end - start) * i) / curveSteps, topAt(i / curveSteps));
     }
     for (let i = curveSteps; i >= 0; i--) {
-      profile.lineTo(start + ((end - start) * i) / curveSteps, topAt(i / curveSteps) - (curved ? 0.34 : 0.25));
+      profile.lineTo(start + ((end - start) * i) / curveSteps, topAt(i / curveSteps) - 0.34);
     }
     profile.closePath();
-    const chordWidth = curved ? 0.52 : 0.38;
+    const chordWidth = 0.52;
     const topChord = new ExtrudeGeometry(profile, { depth: chordWidth, bevelEnabled: false });
 
-    for (const z of [-trussOffset, trussOffset]) {
+    for (const z of trussSides) {
       const chord = new Mesh(topChord, materials.get("chord"));
       chord.position.z = z - chordWidth / 2;
       model.add(chord);
-      iBeam([start, -0.24, z], [end, -0.24, z], 0.64, curved ? 0.53 : 0.39);
+      iBeam([start, -0.24, z], [end, -0.24, z], 0.64, 0.53);
 
       nodes.forEach(({ x, y }, i) => {
-        const endPost = i === 0 || i === panels;
-        if (curved) latticePost(x, -0.02, y - 0.12, z, endPost);
-        else iBeam([x, -0.02, z], [x, y - 0.12, z], endPost ? 0.25 : 0.17, 0.24);
-
-        connectionPlate(x, 0.06, z, curved);
+        const endPost = i === 0 || i === spanPanels;
+        latticePost(x, -0.02, y - 0.12, z, endPost);
+        connectionPlate(x, z);
 
         if (i === 0) return;
         const previous = nodes[i - 1];
-        const left = i <= (panels + 1) / 2;
-        const depth = curved ? 0.26 : 0.18;
-        const width = curved ? 0.28 : 0.22;
+        const left = i <= (spanPanels + 1) / 2;
         const high = left ? { ...previous, y: previous.y - 0.18 } : { x, y: y - 0.18 };
         const low = left ? { x, y: 0.04 } : { x: previous.x, y: 0.04 };
-        iBeam([high.x, high.y, z], [low.x, low.y, z], depth, width);
-        if (i === (panels + 1) / 2) {
-          iBeam([previous.x, 0.04, z + 0.055], [x, y - 0.18, z + 0.055], depth, width);
+        iBeam([high.x, high.y, z], [low.x, low.y, z], 0.26, 0.28);
+        if (i === (spanPanels + 1) / 2) {
+          iBeam([previous.x, 0.04, z + 0.055], [x, y - 0.18, z + 0.055], 0.26, 0.28);
         }
       });
     }
 
-    nodes.forEach(({ x, y }, i) => {
+    nodes.forEach(({ x }, i) => {
       const underside = -0.48;
       iBeam([x, -0.19, -trussOffset], [x, -0.19, trussOffset], 0.64, 0.28);
-      if (curved) beam("brace", [x, y - 0.34, -trussOffset], [x, y - 0.34, trussOffset], 0.18, 0.21);
       if (i === 0) return;
       const previous = nodes[i - 1];
-      for (const z of [-trussOffset, trussOffset]) {
+      for (const z of trussSides) {
         beam("brace", [previous.x, underside, z], [x, underside, -z], 0.12);
-        if (curved) {
-          beam("brace", [previous.x, previous.y - 0.37, z], [x, y - 0.37, -z], 0.12);
-        }
       }
     });
 
-    joint += length;
-    support(joint);
+    const roof = nodes.slice(1, -1);
+    roof.forEach(({ x, y }, i) => {
+      const upper = y - 0.22;
+      const atEntrance = i === 0 || i === roof.length - 1;
+      beam("flange", [x, upper, -trussOffset], [x, upper, trussOffset], 0.13, 0.19);
+      if (atEntrance) {
+        const lower = upper - 0.37;
+        beam("flange", [x, lower, -trussOffset], [x, lower, trussOffset], 0.10, 0.15);
+        lace(8, (progress, side) => [x, side > 0 ? upper : lower, (2 * progress - 1) * trussOffset], 0.085);
+      }
+      if (i === 0) return;
+      const previous = roof[i - 1];
+      const previousHeight = previous.y - 0.22;
+      const midX = (previous.x + x) / 2;
+      const midY = (previousHeight + upper) / 2;
+      beam("brace", [midX, midY, -trussOffset], [midX, midY, trussOffset], 0.085);
+
+      roofRails.forEach((z, j) => {
+        if (j > 0 && j < roofRails.length - 1) beam("flange", [previous.x, previousHeight, z], [x, upper, z], 0.09);
+        if (j === 0) return;
+        const adjacent = roofRails[j - 1];
+        for (const [near, far] of [[adjacent, z], [z, adjacent]]) {
+          beam("brace", [previous.x, previousHeight, near], [midX, midY, far], 0.085);
+          beam("brace", [midX, midY, near], [x, upper, far], 0.085);
+        }
+      });
+    });
   }
 
   for (const side of [-1, 1]) {
@@ -280,12 +331,13 @@ export function createRailwayBridge() {
     box("girder", [bridgeLength / 2, -0.18, z], [bridgeLength, 0.56, 0.26]);
     box("rail", [bridgeLength / 2, 0.33, z], [bridgeLength, 0.16, 0.073]);
     box("railHead", [bridgeLength / 2, 0.396, z], [bridgeLength, 0.045, 0.082]);
+    box("rail", [bridgeLength / 2, 0.306, z - side * 0.22], [bridgeLength - 0.72, 0.13, 0.068]);
   }
 
   const sleeperCount = Math.floor(bridgeLength / 0.57);
   for (let i = 0; i < sleeperCount; i++) {
     const x = ((i + 0.5) * bridgeLength) / sleeperCount;
-    box(i % 5 < 2 ? "darkSleeper" : "sleeper", [x, 0.13, 0], [0.245, 0.22, 2.71]);
+    box(i % 5 < 2 ? "darkSleeper" : "sleeper", [x, 0.13, 0], [0.245, 0.22, 4.32]);
   }
 
   const batch = (geometry: BufferGeometry, finish: Finish, transforms: Object3D[]) => {

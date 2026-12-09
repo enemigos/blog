@@ -10,16 +10,16 @@ import {
   type Material,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { bridgeLength, createRailwayBridge, curvedSpanLength } from "./railway-bridge-scene";
+import { bridgeLength, createRailwayBridge } from "./railway-bridge-scene";
 
 const cameraViews = {
   detail: {
-    position: [-17, 15, 45],
-    target: [(2 * curvedSpanLength) / 3, -5.6, 0],
+    position: [-8, 10, 43],
+    target: [bridgeLength / 4, -5, 0],
   },
   overview: {
-    position: [bridgeLength / 2, 24, 276],
-    target: [bridgeLength / 2, -1.8, 0],
+    position: [bridgeLength / 2, 18, bridgeLength * 0.66],
+    target: [bridgeLength / 2, -1.25, 0],
   },
 } as const;
 
